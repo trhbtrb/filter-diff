@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Ticker Compare Tool</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 900px;
+            width: 100%;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .input-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .input-group label {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+        
+        textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: monospace;
+            resize: vertical;
+            min-height: 150px;
+            transition: border-color 0.3s;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .compare-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 30px;
+        }
+        
+        .compare-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .compare-btn:active {
+            transform: translateY(0);
+        }
+        
+        .results-container {
+            display: none;
+        }
+        
+        .results-container.active {
+            display: block;
+        }
+        
+        .section {
+            margin-bottom: 25px;
+        }
+        
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+        
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .section-count {
+            background: #e0e0e0;
+            color: #666;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        .all-new-section .section-count {
+            background: #805ad5;
+            color: white;
+        }
+        
+        .added-section .section-count {
+            background: #48bb78;
+            color: white;
+        }
+        
+        .removed-section .section-count {
+            background: #f56565;
+            color: white;
+        }
+        
+        .unchanged-section .section-count {
+            background: #4299e1;
+            color: white;
+        }
+        
+        .ticker-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 10px;
+        }
+        
+        .ticker-item {
+            padding: 12px 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            text-align: center;
+            transition: background 0.2s;
+        }
+        
+        .ticker-item:hover {
+            background: #e9ecef;
+        }
+        
+        .all-new-section .ticker-item {
+            background: #f3e8ff;
+            border: 2px solid #805ad5;
+        }
+        
+        .added-section .ticker-item {
+            background: #e6ffed;
+            border: 2px solid #48bb78;
+        }
+        
+        .removed-section .ticker-item {
+            background: #fff5f5;
+            border: 2px solid #f56565;
+        }
+        
+        .unchanged-section .ticker-item {
+            background: #ebf8ff;
+            border: 2px solid #4299e1;
+        }
+        
+        .ticker-symbol {
+            font-family: monospace;
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 20px;
+            font-size: 14px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .input-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .ticker-grid {
+                grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Stock Ticker Compare Tool</h1>
+        <p class="subtitle">Compare old and new ticker lists to find changes</p>
+        
+        <div class="input-row">
+            <div class="input-group">
+                <label>Old List (Previous Tickers)</label>
+                <textarea id="oldList" placeholder="Enter old stock symbols:&#10;AAPL&#10;MSFT&#10;GOOGL&#10;TSLA"></textarea>
+            </div>
+            
+            <div class="input-group">
+                <label>New List (Current Tickers)</label>
+                <textarea id="newList" placeholder="Enter new stock symbols:&#10;AAPL&#10;MSFT&#10;AMZN&#10;NVDA"></textarea>
+            </div>
+        </div>
+        
+        <button class="compare-btn" onclick="compareLists()">Compare Lists</button>
+        
+        <div class="results-container" id="resultsContainer">
+            <!-- All New List Section -->
+            <div class="section all-new-section" id="allNewSection" style="display: none;">
+                <div class="section-header">
+                    <span class="section-title">📋 All Tickers in New List</span>
+                    <span class="section-count" id="allNewCount">0</span>
+                </div>
+                <div class="ticker-grid" id="allNewList"></div>
+            </div>
+            
+            <!-- Added Tickers Section -->
+            <div class="section added-section" id="addedSection" style="display: none;">
+                <div class="section-header">
+                    <span class="section-title">✨ Added Tickers</span>
+                    <span class="section-count" id="addedCount">0</span>
+                </div>
+                <div class="ticker-grid" id="addedList"></div>
+            </div>
+            
+            <!-- Removed Tickers Section -->
+            <div class="section removed-section" id="removedSection" style="display: none;">
+                <div class="section-header">
+                    <span class="section-title">🗑️ Removed Tickers</span>
+                    <span class="section-count" id="removedCount">0</span>
+                </div>
+                <div class="ticker-grid" id="removedList"></div>
+            </div>
+            
+            <!-- Unchanged Tickers Section -->
+            <div class="section unchanged-section" id="unchangedSection" style="display: none;">
+                <div class="section-header">
+                    <span class="section-title">✓ Unchanged Tickers</span>
+                    <span class="section-count" id="unchangedCount">0</span>
+                </div>
+                <div class="ticker-grid" id="unchangedList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function parseTickers(input) {
+            return [...new Set(
+                input.split(/[\n,\s]+/)
+                    .map(t => t.trim().toUpperCase())
+                    .filter(t => t.length > 0)
+            )].sort();
+        }
+        
+        function compareLists() {
+            const oldInput = document.getElementById('oldList').value;
+            const newInput = document.getElementById('newList').value;
+            
+            const oldTickers = parseTickers(oldInput);
+            const newTickers = parseTickers(newInput);
+            
+            // Calculate differences
+            const added = newTickers.filter(t => !oldTickers.includes(t));
+            const removed = oldTickers.filter(t => !newTickers.includes(t));
+            const unchanged = newTickers.filter(t => oldTickers.includes(t));
+            
+            // Show results
+            displaySection('allNewSection', 'allNewList', 'allNewCount', newTickers);
+            displaySection('addedSection', 'addedList', 'addedCount', added);
+            displaySection('removedSection', 'removedList', 'removedCount', removed);
+            displaySection('unchangedSection', 'unchangedList', 'unchangedCount', unchanged);
+            
+            document.getElementById('resultsContainer').classList.add('active');
+        }
+        
+        function displaySection(sectionId, listId, countId, tickers) {
+            const section = document.getElementById(sectionId);
+            const list = document.getElementById(listId);
+            const count = document.getElementById(countId);
+            
+            if (tickers.length === 0) {
+                section.style.display = 'none';
+                return;
+            }
+            
+            section.style.display = 'block';
+            count.textContent = tickers.length;
+            list.innerHTML = '';
+            
+            tickers.forEach(ticker => {
+                const item = document.createElement('div');
+                item.className = 'ticker-item';
+                
+                const symbol = document.createElement('span');
+                symbol.className = 'ticker-symbol';
+                symbol.textContent = ticker;
+                
+                item.appendChild(symbol);
+                list.appendChild(item);
+            });
+        }
+    </script>
+</body>
+</html>
